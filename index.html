@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>KMS-life game</title>
+  <style>
+    body {
+      background-image: url('Drowning love.png'); 
+      background-size: cover;      /* 화면에 꽉 차게 */
+      background-position: center; /* 가운데 정렬 */
+      background-attachment: fixed; /* 스크롤해도 고정 */
+      
+      color: rgb(0, 0, 0);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 20px;
+      font-family: sans-serif;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    /* 버튼들을 감싸는 영역에 반투명 배경을 줘서 사진 위에서도 잘 보이게 함 */
+    .controls {
+      background: rgba(165, 160, 255, 0.812);
+      padding: 20px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 0 5px;
+      transition: 0.3s;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+
+    .btn { background-color: #9fd6f5; color: rgb(255, 255, 255); }
+    
+    button:hover { opacity: 0.9; transform: translateY(-2px); }
+
+    /* 격자 판 디자인 */
+    .cell {
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.201);
+      background-color: rgba(255, 255, 255, 0.311); /* 칸도 살짝 투명하게 */
+      width: 15px;
+      height: 15px;
+      margin: 0px 1px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <button class="btn" onclick="clearWorld();">clear</button>
+    <button class="btn" onclick="clearInterval(myInterval);">stop</button>
+    <button class="btn" onclick="NextGeneration();">next</button>
+    <button class="btn" onclick="myInterval = setInterval(NextGeneration, 300);">start</button>
+    <button class="btn" onclick="introName();">intro</button>
+  </div>
+
+  <div id="board" style="line-height:15px; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 5px;">
+    <script>
+      const size = 20;
+      const arraySize = size * size;
+      const neighbor = [[-1,-1], [-1,0], [-1,1], [0,-1], [0,1], [1,-1], [1,0], [1,1]];
+      
+      var curr = Array(arraySize).fill(0);
+      var next = Array(arraySize).fill(0);
+      var myInterval;
+
+      for(let i=0; i<size; i++) {
+        for(let j=0; j<size; j++) {
+          let id = i * size + j;
+          document.write(`<div class=cell id=${id} onclick="Toggle(this, '${id}');"></div>`);
+        }
+        document.write("<br/>");
+      }
+
+      function Toggle(element, id) {
+        if (element.style.backgroundColor == 'white') { // 살아있는 상태를 하얀색으로 변경
+          element.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+          curr[parseInt(id)] = 0;
+        } else {
+          element.style.backgroundColor = 'white';
+          curr[parseInt(id)] = 1;
+        }
+      }
+
+      function nextState(id) {
+        const i = parseInt(id / size);
+        const j = id % size;
+        let count = 0;
+        for (let k=0; k<8; k++) {
+          const ii = i + neighbor[k][0];
+          const jj = j + neighbor[k][1];
+          if (ii < 0 || ii >= size || jj < 0 || jj >= size) continue;
+          if (curr[ii * size + jj] == 1) count++;
+        }
+        if (curr[id] == 1 && (count == 2 || count == 3)) return 1;
+        if (curr[id] == 0 && count == 3) return 1;
+        return 0;
+      }
+
+      function NextGeneration() {
+        for (let id=0; id<arraySize; id++) next[id] = nextState(id);
+        for (let id=0; id<arraySize; id++) curr[id] = next[id];
+        drawWorld();
+      }
+
+      function drawWorld() {
+        for (let id=0; id<arraySize; id++) {
+          let element = document.getElementById(String(id));
+          if (curr[id]) element.style.backgroundColor = "white";
+          else element.style.backgroundColor = "rgba(255, 255, 255, 0.2)";
+        }
+      }
+
+      function clearWorld() {
+        clearInterval(myInterval);
+        curr.fill(0);
+        drawWorld();
+      }
+
+      function introName() {
+  clearWorld();
+  const nameCoords = [
+    // [김] - 윗줄 배치
+    21, 22, 23, 43, 61, 62,  // ㄱ
+    25, 45, 65,   // ㅣ
+     82, 83, 84, 85, 102, 123, 105, 122, 125, 124,  // ㅁ 받침
+
+    // [민] - 아랫줄 왼쪽
+    27, 28, 29, 31, 47, 49, 67, 68, 69,  // ㅁ
+    31, 51, 71,  // ㅣ
+    108, 128, 129, 130, 131, // ㄴ
+
+    // [서] - 아랫줄 오른쪽
+    35, 55, 74, 76, 94, 96, 113, 116,   // ㅅ 
+    77, 38, 58, 78, 98, 118, 138,  // ㅓ
+
+    // - 꾸미기
+    182, 183, 185, 186, 201, 204, 207, 221, 227, 242, 246, 263, 265, 284,   //하트
+    271, 272, 277, 278, 290, 293, 296, 299, 310, 314, 315, 319, 330, 334, 335, 339, 350, 353, 356, 359, 371, 372, 377, 378,   //리본
+    140, 159, 178, 179, 199, 171, 190, 192, 211, 215, 234, 235, 236, 255, 280, 301, 320, 307, 326, 327, 328, 347, 343, 362, 364, 383 ,395     //빤
+  ];
+  nameCoords.forEach(id => {
+    if(id < arraySize) curr[id] = 1;
+  });
+  drawWorld();
+}
+    </script>
+  </div>
+</body>
+20253495김민서
+</html>
